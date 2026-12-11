@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}Мои записи — Фитнес-клуб{% endblock %}
+
+{% block content %}
+    <h1>Мои записи</h1>
+    <section class="workout-list">
+        {% for booking in bookings %}
+            <article class="card">
+                <h2>
+                    <a href="{{ booking.workout.get_absolute_url }}">
+                        {{ booking.workout.title }}
+                    </a>
+                </h2>
+                <p><strong>Дата:</strong> {{ booking.workout.start_datetime|date:"d.m.Y H:i" }}</p>
+                <p><strong>Тренер:</strong> {{ booking.workout.trainer_name }}</p>
+                <p><strong>Комментарий клиента:</strong> {{ booking.comment|default:"—" }}</p>
+                <p><strong>Статус:</strong> {{ booking.get_status_display }}</p>
+                {% if booking.status == "active" and booking.workout.start_datetime > now %}
+                    <form method="post" action="{% url 'cancel_booking' booking.pk %}">
+                        {% csrf_token %}
+                        <button class="button danger" type="submit">Отменить запись</button>
+                    </form>
+                {% endif %}
+            </article>
+        {% empty %}
+            <div class="empty">У вас пока нет записей.</div>
+        {% endfor %}
+    </section>
+{% endblock %}

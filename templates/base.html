@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Фитнес-клуб{% endblock %}</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --accent: #287a61;
+            --accent-dark: #1c604b;
+            --ink: #20302b;
+            --muted: #65756f;
+            --line: #dce7e2;
+            --surface: #ffffff;
+            --background: #f3f7f5;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background: var(--background);
+            color: var(--ink);
+            font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+        }
+        a { color: var(--accent-dark); }
+        .topbar { background: #173a30; color: white; }
+        .nav {
+            max-width: 1080px;
+            min-height: 64px;
+            margin: 0 auto;
+            padding: 12px 22px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .brand { color: white; font-weight: 750; text-decoration: none; margin-right: auto; }
+        .nav a, .nav button { color: white; text-decoration: none; }
+        .nav a:hover, .nav button:hover { text-decoration: underline; }
+        .nav form { margin: 0; }
+        .nav button {
+            border: 0;
+            padding: 0;
+            background: transparent;
+            font: inherit;
+            cursor: pointer;
+        }
+        main { width: min(100% - 32px, 1080px); margin: 34px auto 60px; }
+        h1 { margin: 0 0 22px; line-height: 1.2; }
+        h2 { margin-top: 0; }
+        .card, .summary, .filter-panel {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 5px 18px rgb(26 63 49 / 5%);
+        }
+        .workout-list { display: grid; gap: 14px; margin-top: 18px; }
+        .card h2 { margin-bottom: 8px; font-size: 1.2rem; }
+        .card p { margin: 5px 0; }
+        .muted { color: var(--muted); }
+        .summary { margin-bottom: 18px; }
+        .filter-panel { margin-bottom: 18px; }
+        .filters { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; }
+        .form-control {
+            display: block;
+            width: 100%;
+            margin-top: 5px;
+            padding: 10px 12px;
+            border: 1px solid #bdcec6;
+            border-radius: 7px;
+            background: white;
+            color: var(--ink);
+            font: inherit;
+        }
+        label { font-weight: 600; }
+        .button {
+            display: inline-block;
+            border: 0;
+            border-radius: 7px;
+            padding: 10px 16px;
+            background: var(--accent);
+            color: white;
+            font: inherit;
+            font-weight: 650;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .button:hover { background: var(--accent-dark); }
+        .button.secondary { background: #e7efeb; color: var(--ink); }
+        .button.danger { background: #a63d3d; }
+        .message { margin-bottom: 12px; padding: 12px 15px; border-radius: 8px; background: #e6f3eb; }
+        .message.error { background: #fff0ed; color: #842d20; }
+        .message.warning { background: #fff6db; }
+        .empty { padding: 20px; text-align: center; color: var(--muted); }
+        .field-errors, .errorlist { color: #a32920; }
+        .login-form p { margin-bottom: 14px; }
+        @media (max-width: 640px) {
+            .nav { gap: 12px; }
+            .filters { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <nav class="nav" aria-label="Основная навигация">
+            <a class="brand" href="{% url 'workout_list' %}">Фитнес-клуб</a>
+            <a href="{% url 'workout_list' %}">Расписание</a>
+            {% if user.is_authenticated %}
+                <a href="{% url 'my_bookings' %}">Мои записи</a>
+                <span>{{ user.get_username }}</span>
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit">Выход</button>
+                </form>
+            {% else %}
+                <a href="{% url 'login' %}">Вход</a>
+                <a href="{% url 'register' %}">Регистрация</a>
+            {% endif %}
+        </nav>
+    </header>
+    <main>
+        {% if messages %}
+            {% for message in messages %}
+                <div class="message {{ message.tags }}" role="status">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

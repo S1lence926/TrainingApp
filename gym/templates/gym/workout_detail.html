@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}{{ workout.title }} — Фитнес-клуб{% endblock %}
+
+{% block content %}
+    <article class="card">
+        <h1>{{ workout.title }}</h1>
+        <p><strong>Направление:</strong> {{ workout.direction }}</p>
+        <p><strong>Тренер:</strong> {{ workout.trainer_name }}</p>
+        <p><strong>Дата:</strong> {{ workout.start_datetime|date:"d.m.Y" }}</p>
+        <p><strong>Время:</strong> {{ workout.start_datetime|date:"H:i" }}</p>
+        <p><strong>Свободных мест:</strong> {{ workout.free_places }}</p>
+        <p><strong>Активных записей:</strong> {{ workout.active_count }}</p>
+
+        {% if user.is_authenticated %}
+            <form method="post" action="{% url 'book_workout' workout.pk %}">
+                {% csrf_token %}
+                <p>
+                    {{ booking_form.comment.label_tag }}
+                    {{ booking_form.comment }}
+                    {{ booking_form.comment.errors }}
+                </p>
+                <button class="button" type="submit">Записаться</button>
+            </form>
+        {% else %}
+            <p>
+                <a href="{% url 'login' %}?next={{ request.path|urlencode }}">
+                    Войдите в аккаунт, чтобы записаться
+                </a>
+            </p>
+        {% endif %}
+    </article>
+{% endblock %}

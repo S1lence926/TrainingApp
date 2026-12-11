@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}Регистрация — Фитнес-клуб{% endblock %}
+
+{% block content %}
+    <section class="card">
+        <h1>Создание аккаунта</h1>
+        <p class="muted">Укажите имя пользователя и придумайте пароль.</p>
+        <form method="post" class="login-form">
+            {% csrf_token %}
+            {{ form.non_field_errors }}
+            {% for field in form %}
+                <p>
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {% if field.help_text %}
+                        <small class="muted">{{ field.help_text }}</small>
+                    {% endif %}
+                    {{ field.errors }}
+                </p>
+            {% endfor %}
+            <button class="button" type="submit">Зарегистрироваться</button>
+        </form>
+        <p>Уже есть аккаунт? <a href="{% url 'login' %}">Войти</a></p>
+    </section>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Расписание — Фитнес-клуб{% endblock %}
+
+{% block content %}
+    <h1>Расписание тренировок</h1>
+
+    <section class="filter-panel">
+        <form method="get" class="filters">
+            <div>
+                {{ filter_form.q.label_tag }}
+                {{ filter_form.q }}
+            </div>
+            <div>
+                {{ filter_form.direction.label_tag }}
+                {{ filter_form.direction }}
+            </div>
+            <button class="button" type="submit">Найти</button>
+        </form>
+        {% if filter_form.errors %}
+            <div class="field-errors">{{ filter_form.errors }}</div>
+        {% endif %}
+    </section>
+
+    {% if summary.workout_count %}
+        <section class="summary" aria-label="Сводка расписания">
+            <strong>Сводка:</strong>
+            тренировок — {{ summary.workout_count }},
+            свободных мест — {{ summary.places_sum }},
+            среднее мест — {{ summary.places_average|floatformat:"-2" }},
+            минимум — {{ summary.places_min }},
+            максимум — {{ summary.places_max }}.
+        </section>
+    {% else %}
+        <div class="empty">Тренировки не найдены</div>
+    {% endif %}
+
+    <section class="workout-list">
+        {% for workout in workouts %}
+            <article class="card">
+                <h2><a href="{{ workout.get_absolute_url }}">{{ workout.title }}</a></h2>
+                <p><strong>Направление:</strong> {{ workout.direction }}</p>
+                <p><strong>Тренер:</strong> {{ workout.trainer_name }}</p>
+                <p><strong>Дата:</strong> {{ workout.start_datetime|date:"d.m.Y" }}</p>
+                <p><strong>Время:</strong> {{ workout.start_datetime|date:"H:i" }}</p>
+                <p>
+                    <strong>Свободные места:</strong>
+                    {% if workout.free_places == 0 %}Мест нет{% else %}{{ workout.free_places }}{% endif %}
+                </p>
+                <p><strong>Активных записей:</strong> {{ workout.active_count }}</p>
+            </article>
+        {% empty %}
+            {% if summary.workout_count %}
+                <div class="empty">Тренировки не найдены</div>
+            {% endif %}
+        {% endfor %}
+    </section>
+{% endblock %}
