@@ -220,6 +220,9 @@ postgresql://USER:PASSWORD@HOST:5432/DBNAME?sslmode=require
 ```
 
 Подойдёт база из Vercel Marketplace (Neon, Supabase, Vercel Postgres).
+Также поддерживаются переменные `POSTGRES_URL`, `POSTGRES_URL_NON_POOLING`,
+`POSTGRES_PRISMA_URL`, `DATABASE_URL_UNPOOLED` и `NEON_DATABASE_URL` —
+если интеграция Vercel создала одну из них, значение подхватится автоматически.
 Альтернатива — задать `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`,
 `POSTGRES_HOST`, `POSTGRES_PORT` и `POSTGRES_SSLMODE=require`.
 

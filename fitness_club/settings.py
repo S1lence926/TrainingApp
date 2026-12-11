@@ -122,7 +122,19 @@ POSTGRES_PASSWORD = os.environ.get("POSTGRES_PASSWORD", "change-me")
 POSTGRES_HOST = os.environ.get("POSTGRES_HOST", "127.0.0.1")
 POSTGRES_PORT = os.environ.get("POSTGRES_PORT", "5432")
 
-DATABASE_URL = os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL")
+DATABASE_URL_ENV_NAMES = (
+    "DATABASE_URL",
+    "POSTGRES_URL",
+    "POSTGRES_URL_NON_POOLING",
+    "POSTGRES_PRISMA_URL",
+    "DATABASE_URL_UNPOOLED",
+    "NEON_DATABASE_URL",
+)
+DB_URL_SOURCE = next(
+    (name for name in DATABASE_URL_ENV_NAMES if os.environ.get(name)),
+    None,
+)
+DATABASE_URL = os.environ.get(DB_URL_SOURCE) if DB_URL_SOURCE else None
 
 if DATABASE_URL:
     parsed = urlparse(DATABASE_URL)

@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
@@ -36,6 +37,7 @@ def health(request):
                 "status": "error",
                 "database": "unavailable",
                 "reason": type(exc).__name__,
+                "source": getattr(settings, "DB_URL_SOURCE", None),
                 "hint": "Проверьте DATABASE_URL (или POSTGRES_*) и доступность PostgreSQL.",
             },
             status=503,
