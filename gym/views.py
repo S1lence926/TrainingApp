@@ -1,9 +1,8 @@
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Avg, Count, F, Max, Min, Q, Sum
-from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.generic import DetailView, ListView
@@ -20,7 +19,7 @@ def register(request):
     if request.method == "POST" and form.is_valid():
         user = form.save()
         login(request, user)
-        messages.success(request, "Аккаунт создан. Добро пожаловать!")
+        messages.success(request, "Аккаунт создан. Добро пожаловать в клуб!")
         return redirect("workout_list")
 
     return render(request, "registration/register.html", {"form": form})
@@ -32,18 +31,25 @@ class WorkoutListView(ListView):
     context_object_name = "workouts"
 
     def get_queryset(self):
+        # Расписание показывает только предстоящие тренировки —
+        # от ближайшей к самой поздней.
         queryset = Workout.objects.filter(
             start_datetime__gt=timezone.now()
         ).order_by("start_datetime")
+
         self.filter_form = WorkoutFilterForm(self.request.GET or None)
+        self.has_filters = False
         if self.filter_form.is_valid():
             query = self.filter_form.cleaned_data["q"].strip()
             direction = self.filter_form.cleaned_data["direction"]
+            self.has_filters = bool(query or direction)
             if query:
                 queryset = queryset.filter(title__icontains=query)
             if direction:
                 queryset = queryset.filter(direction=direction)
 
+        # Сводка считается до annotate(), иначе JOIN с записями
+        # продублировал бы строки и завысил Sum().
         self.summary = queryset.aggregate(
             workout_count=Count("id"),
             places_sum=Sum("free_places"),
@@ -51,6 +57,14 @@ class WorkoutListView(ListView):
             places_min=Min("free_places"),
             places_max=Max("free_places"),
         )
+        if self.summary["places_average"] is not None:
+            self.summary["places_average"] = round(
+                self.summary["places_average"], 1
+            )
+
+        # Число активных записей рядом с каждой тренировкой.
+        # Отменённые записи не учитываются, тренировки без записей
+        # остаются в расписании со счётчиком 0.
         return queryset.annotate(
             active_count=Count(
                 "bookings",
@@ -62,10 +76,7 @@ class WorkoutListView(ListView):
         context = super().get_context_data(**kwargs)
         context["filter_form"] = self.filter_form
         context["summary"] = self.summary
-        if self.summary["workout_count"]:
-            context["summary"]["places_average"] = round(
-                self.summary["places_average"], 2
-            )
+        context["has_filters"] = self.has_filters
         return context
 
 
@@ -85,6 +96,18 @@ class WorkoutDetailView(DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["booking_form"] = BookingForm()
+        context["is_past"] = self.object.is_past()
+        context["is_full"] = self.object.is_full
+        if self.request.user.is_authenticated:
+            context["user_booking"] = (
+                Booking.objects.filter(
+                    workout=self.object,
+                    user=self.request.user,
+                    status=Booking.Status.ACTIVE,
+                )
+                .select_related("workout")
+                .first()
+            )
         return context
 
 
@@ -95,43 +118,60 @@ def book_workout(request, pk):
 
     form = BookingForm(request.POST)
     if not form.is_valid():
-        messages.error(request, "Проверьте данные формы.")
+        for errors in form.errors.values():
+            for error in errors:
+                messages.error(request, error)
         return redirect("workout_detail", pk=pk)
 
-    with transaction.atomic():
-        workout = get_object_or_404(
-            Workout.objects.select_for_update(),
-            pk=pk,
-        )
+    try:
+        with transaction.atomic():
+            # Блокируем строку тренировки: два клиента, одновременно
+            # отправляющие форму на последнее место, обрабатываются
+            # по очереди, второй увидит «Свободных мест больше нет».
+            workout = get_object_or_404(
+                Workout.objects.select_for_update(),
+                pk=pk,
+            )
 
-        if workout.is_past():
-            messages.error(request, "Тренировка уже началась")
-            return redirect("workout_detail", pk=workout.pk)
+            if workout.start_datetime <= timezone.now():
+                messages.error(
+                    request, "Тренировка уже началась — записаться нельзя."
+                )
+                return redirect("workout_detail", pk=workout.pk)
 
-        if workout.free_places <= 0:
-            messages.error(request, "Свободных мест больше нет")
-            return redirect("workout_detail", pk=workout.pk)
+            already_booked = Booking.objects.filter(
+                workout=workout,
+                user=request.user,
+                status=Booking.Status.ACTIVE,
+            ).exists()
+            if already_booked:
+                messages.error(
+                    request, "Вы уже записаны на эту тренировку."
+                )
+                return redirect("workout_detail", pk=workout.pk)
 
-        already_booked = Booking.objects.filter(
-            workout=workout,
-            user=request.user,
-            status=Booking.Status.ACTIVE,
-        ).exists()
-        if already_booked:
-            messages.error(request, "Вы уже записаны на эту тренировку")
-            return redirect("workout_detail", pk=workout.pk)
+            if workout.free_places <= 0:
+                messages.error(request, "Свободных мест больше нет.")
+                return redirect("workout_detail", pk=workout.pk)
 
-        Booking.objects.create(
-            workout=workout,
-            user=request.user,
-            comment=form.cleaned_data["comment"],
-            status=Booking.Status.ACTIVE,
-        )
-        Workout.objects.filter(pk=workout.pk).update(
-            free_places=F("free_places") - 1
-        )
+            Booking.objects.create(
+                workout=workout,
+                user=request.user,
+                comment=form.cleaned_data["comment"],
+                status=Booking.Status.ACTIVE,
+            )
+            Workout.objects.filter(pk=workout.pk).update(
+                free_places=F("free_places") - 1
+            )
+    except IntegrityError:
+        # Защита от гонки на уровне БД (partial unique index).
+        messages.error(request, "Вы уже записаны на эту тренировку.")
+        return redirect("workout_detail", pk=pk)
 
-    messages.success(request, "Вы успешно записались на тренировку")
+    messages.success(
+        request,
+        f"Вы записаны на «{workout.title}». Ждём вас!",
+    )
     return redirect("my_bookings")
 
 
@@ -162,25 +202,30 @@ def cancel_booking(request, pk):
         )
 
         if booking.status == Booking.Status.CANCELLED:
-            messages.info(request, "Запись уже отменена")
+            messages.info(request, "Запись уже отменена.")
             return redirect("my_bookings")
 
         workout = get_object_or_404(
             Workout.objects.select_for_update(),
             pk=booking.workout_id,
         )
-        if workout.is_past():
+        if workout.start_datetime <= timezone.now():
             messages.error(
                 request,
-                "Нельзя отменить запись: тренировка уже прошла",
+                "Нельзя отменить запись: тренировка уже прошла.",
             )
             return redirect("my_bookings")
 
         booking.status = Booking.Status.CANCELLED
         booking.save(update_fields=["status"])
+        # Место возвращается ровно один раз: повторная отмена
+        # отсекается проверкой статуса выше.
         Workout.objects.filter(pk=workout.pk).update(
             free_places=F("free_places") + 1
         )
 
-    messages.success(request, "Запись отменена")
+    messages.success(
+        request,
+        f"Запись на «{workout.title}» отменена. Место снова свободно.",
+    )
     return redirect("my_bookings")

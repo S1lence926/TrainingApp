@@ -1,26 +1,64 @@
 {% extends "base.html" %}
 
-{% block title %}Регистрация — Фитнес-клуб{% endblock %}
+{% block title %}Регистрация — PULSE{% endblock %}
 
 {% block content %}
-    <section class="card">
-        <h1>Создание аккаунта</h1>
-        <p class="muted">Укажите имя пользователя и придумайте пароль.</p>
-        <form method="post" class="login-form">
-            {% csrf_token %}
-            {{ form.non_field_errors }}
-            {% for field in form %}
-                <p>
-                    {{ field.label_tag }}
-                    {{ field }}
-                    {% if field.help_text %}
-                        <small class="muted">{{ field.help_text }}</small>
-                    {% endif %}
-                    {{ field.errors }}
+    <div class="auth-shell">
+        <section class="auth-card">
+            <div class="auth-visual">
+                <a class="brand" href="{% url 'workout_list' %}">
+                    <span class="brand-mark">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                            <path d="M4 12h16"/>
+                            <path d="M7 8v8"/>
+                            <path d="M17 8v8"/>
+                            <path d="M2.5 10v4"/>
+                            <path d="M21.5 10v4"/>
+                        </svg>
+                    </span>
+                    <span>
+                        <span class="brand-name">PULSE</span>
+                        <span class="brand-sub">Fitness club</span>
+                    </span>
+                </a>
+
+                <h2>Первый шаг к результату</h2>
+                <p>Создайте аккаунт — и записывайтесь на тренировки за пару секунд.</p>
+
+                <ul class="auth-points">
+                    <li>Доступ ко всему расписанию</li>
+                    <li>Личный кабинет с историей</li>
+                    <li>Быстрая отмена бронирования</li>
+                </ul>
+            </div>
+
+            <div class="auth-form">
+                <span class="eyebrow">Новый участник</span>
+                <h1>Создание аккаунта</h1>
+                <p class="muted">Придумайте имя пользователя и пароль.</p>
+
+                <form method="post">
+                    {% csrf_token %}
+                    {{ form.non_field_errors }}
+
+                    {% for field in form %}
+                        <div class="field">
+                            {{ field.label_tag }}
+                            {{ field }}
+                            {% if field.help_text %}
+                                <small class="helptext">{{ field.help_text }}</small>
+                            {% endif %}
+                            {{ field.errors }}
+                        </div>
+                    {% endfor %}
+
+                    <button class="btn btn-accent btn-block" type="submit">Зарегистрироваться</button>
+                </form>
+
+                <p class="auth-alt">
+                    Уже есть аккаунт? <a href="{% url 'login' %}">Войти</a>
                 </p>
-            {% endfor %}
-            <button class="button" type="submit">Зарегистрироваться</button>
-        </form>
-        <p>Уже есть аккаунт? <a href="{% url 'login' %}">Войти</a></p>
-    </section>
+            </div>
+        </section>
+    </div>
 {% endblock %}

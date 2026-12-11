@@ -1,33 +1,161 @@
 {% extends "base.html" %}
 
-{% block title %}{{ workout.title }} — Фитнес-клуб{% endblock %}
+{% block title %}{{ workout.title }} — PULSE{% endblock %}
 
 {% block content %}
-    <article class="card">
-        <h1>{{ workout.title }}</h1>
-        <p><strong>Направление:</strong> {{ workout.direction }}</p>
-        <p><strong>Тренер:</strong> {{ workout.trainer_name }}</p>
-        <p><strong>Дата:</strong> {{ workout.start_datetime|date:"d.m.Y" }}</p>
-        <p><strong>Время:</strong> {{ workout.start_datetime|date:"H:i" }}</p>
-        <p><strong>Свободных мест:</strong> {{ workout.free_places }}</p>
-        <p><strong>Активных записей:</strong> {{ workout.active_count }}</p>
+    <a class="back-link" href="{% url 'workout_list' %}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 12H5"/>
+            <path d="m11 18-6-6 6-6"/>
+        </svg>
+        К расписанию
+    </a>
 
-        {% if user.is_authenticated %}
-            <form method="post" action="{% url 'book_workout' workout.pk %}">
-                {% csrf_token %}
-                <p>
-                    {{ booking_form.comment.label_tag }}
-                    {{ booking_form.comment }}
-                    {{ booking_form.comment.errors }}
+    <section class="detail-hero">
+        <div>
+            <span class="tag">{{ workout.direction }}</span>
+            <h1 class="detail-title">{{ workout.title }}</h1>
+            <div class="detail-meta">
+                <span class="meta-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="5" width="18" height="16" rx="3"/>
+                        <path d="M8 3v4M16 3v4M3 10h18"/>
+                    </svg>
+                    {{ workout.start_datetime|date:"d E Y" }}
+                </span>
+                <span class="meta-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9"/>
+                        <path d="M12 7v5l3 2"/>
+                    </svg>
+                    {{ workout.start_datetime|date:"H:i" }}
+                </span>
+                <span class="meta-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="8" r="3.5"/>
+                        <path d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6"/>
+                    </svg>
+                    {{ workout.trainer_name }}
+                </span>
+            </div>
+        </div>
+
+        <div class="availability">
+            {% if is_past %}
+                <span class="availability-value">—</span>
+                <span class="availability-label">тренировка прошла</span>
+            {% elif is_full %}
+                <span class="availability-value">0</span>
+                <span class="availability-label">свободных мест</span>
+            {% else %}
+                <span class="availability-value">{{ workout.free_places }}</span>
+                <span class="availability-label">свободно мест</span>
+            {% endif %}
+        </div>
+    </section>
+
+    <div class="detail-grid">
+        <div class="stack">
+            <section class="card">
+                <h2>О тренировке</h2>
+                <div class="info-grid">
+                    <div class="info-tile">
+                        <span class="info-label">Направление</span>
+                        <span class="info-value">{{ workout.direction }}</span>
+                    </div>
+                    <div class="info-tile">
+                        <span class="info-label">Тренер</span>
+                        <span class="info-value">{{ workout.trainer_name }}</span>
+                    </div>
+                    <div class="info-tile">
+                        <span class="info-label">Дата и время</span>
+                        <span class="info-value">{{ workout.start_datetime|date:"d.m.Y, H:i" }}</span>
+                    </div>
+                    <div class="info-tile">
+                        <span class="info-label">Свободных мест</span>
+                        <span class="info-value">
+                            {% if is_full %}Мест нет{% else %}{{ workout.free_places }}{% endif %}
+                        </span>
+                    </div>
+                    <div class="info-tile">
+                        <span class="info-label">Активных записей</span>
+                        <span class="info-value">{{ workout.active_count }}</span>
+                    </div>
+                    <div class="info-tile">
+                        <span class="info-label">Статус</span>
+                        <span class="info-value">
+                            {% if is_past %}Завершена{% elif is_full %}Мест нет{% else %}Открыта запись{% endif %}
+                        </span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card">
+                <h2>Как проходит запись</h2>
+                <p class="muted small mb-0">
+                    Выберите тренировку, оставьте комментарий тренеру и подтвердите запись.
+                    Место закрепляется за вами сразу, а отменить запись можно в разделе
+                    «Мои записи» до начала занятия — место снова станет доступно другим.
                 </p>
-                <button class="button" type="submit">Записаться</button>
-            </form>
-        {% else %}
-            <p>
-                <a href="{% url 'login' %}?next={{ request.path|urlencode }}">
-                    Войдите в аккаунт, чтобы записаться
-                </a>
-            </p>
-        {% endif %}
-    </article>
+            </section>
+        </div>
+
+        <aside class="booking-card">
+            <h2>Запись на тренировку</h2>
+            <p class="muted">Оставьте комментарий — тренер увидит его до занятия.</p>
+
+            {% if is_past %}
+                <div class="state state-neutral">
+                    Тренировка уже прошла. Записаться на неё больше нельзя,
+                    но вы можете выбрать другое занятие в расписании.
+                </div>
+                <a class="btn btn-dark btn-block" href="{% url 'workout_list' %}">Смотреть расписание</a>
+
+            {% elif user_booking %}
+                <div class="state state-success">
+                    Вы записаны на эту тренировку.
+                    {% if user_booking.comment %}
+                        <blockquote class="quote">{{ user_booking.comment }}</blockquote>
+                    {% endif %}
+                </div>
+                <a class="btn btn-accent btn-block" href="{% url 'my_bookings' %}">Перейти к моим записям</a>
+
+            {% elif is_full %}
+                <div class="state state-danger">
+                    Свободных мест больше нет. Вы можете выбрать другую тренировку
+                    или вернуться позже — места иногда освобождаются.
+                </div>
+                <a class="btn btn-dark btn-block" href="{% url 'workout_list' %}">Выбрать другую тренировку</a>
+
+            {% elif user.is_authenticated %}
+                <div class="places-line">
+                    <span>Свободно мест</span>
+                    <strong>{{ workout.free_places }}</strong>
+                </div>
+                <form method="post" action="{% url 'book_workout' workout.pk %}">
+                    {% csrf_token %}
+                    <div class="field">
+                        <label for="{{ booking_form.comment.id_for_label }}">{{ booking_form.comment.label }}</label>
+                        {{ booking_form.comment }}
+                        {{ booking_form.comment.errors }}
+                    </div>
+                    <button class="btn btn-accent btn-block" type="submit">Забронировать место</button>
+                    <p class="booking-note">
+                        Записываясь, вы занимаете одно место. Отменить запись можно
+                        в «Моих записях» до начала тренировки.
+                    </p>
+                </form>
+
+            {% else %}
+                <div class="state state-info">
+                    Расписание доступно всем, но для записи нужен аккаунт.
+                    Войдите, чтобы забронировать место и оставить комментарий тренеру.
+                </div>
+                <a class="btn btn-accent btn-block" href="{% url 'login' %}?next={{ request.path|urlencode }}">Войти и записаться</a>
+                <p class="auth-alt text-center">
+                    Нет аккаунта? <a href="{% url 'register' %}">Зарегистрироваться</a>
+                </p>
+            {% endif %}
+        </aside>
+    </div>
 {% endblock %}

@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
 
@@ -25,6 +26,10 @@ class Workout(models.Model):
     def is_past(self):
         return self.start_datetime <= timezone.now()
 
+    @property
+    def is_full(self):
+        return self.free_places <= 0
+
 
 class Booking(models.Model):
     class Status(models.TextChoices):
@@ -43,8 +48,8 @@ class Booking(models.Model):
         related_name="bookings",
         verbose_name="Клиент",
     )
-    comment = models.TextField("Комментарий", blank=True)
-    created_at = models.DateTimeField("Дата записи", auto_now_add=True)
+    comment = models.TextField("Комментарий клиента", blank=True)
+    created_at = models.DateTimeField("Дата создания", auto_now_add=True)
     status = models.CharField(
         "Статус",
         max_length=10,
@@ -56,6 +61,21 @@ class Booking(models.Model):
         ordering = ["-created_at"]
         verbose_name = "запись"
         verbose_name_plural = "записи"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["workout", "user"],
+                condition=Q(status="active"),
+                name="unique_active_booking_per_user",
+            )
+        ]
 
     def __str__(self):
         return f"{self.user} — {self.workout}"
+
+    @property
+    def is_active(self):
+        return self.status == self.Status.ACTIVE
+
+    @property
+    def can_cancel(self):
+        return self.is_active and self.workout.start_datetime > timezone.now()

@@ -1,58 +1,146 @@
 {% extends "base.html" %}
 
-{% block title %}Расписание — Фитнес-клуб{% endblock %}
+{% block title %}Расписание тренировок — PULSE{% endblock %}
 
 {% block content %}
-    <h1>Расписание тренировок</h1>
+    <section class="hero">
+        <div class="hero-copy">
+            <span class="eyebrow">Расписание клуба</span>
+            <h1>Тренировки,<br>которые ждут вас</h1>
+            <p class="hero-text">
+                Выберите направление, забронируйте место и приходите за результатом.
+                Расписание и свободные места обновляются в реальном времени.
+            </p>
+        </div>
 
-    <section class="filter-panel">
-        <form method="get" class="filters">
-            <div>
-                {{ filter_form.q.label_tag }}
-                {{ filter_form.q }}
+        {% if summary.workout_count %}
+            <div class="hero-stats" aria-label="Сводка по расписанию">
+                <div class="stat">
+                    <span class="stat-value">{{ summary.workout_count }}</span>
+                    <span class="stat-label">тренировок</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-value">{{ summary.places_sum }}</span>
+                    <span class="stat-label">свободных мест</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-value">{{ summary.places_average|floatformat:"-1" }}</span>
+                    <span class="stat-label">в среднем мест</span>
+                </div>
+                <div class="stat-note">
+                    Минимум — {{ summary.places_min }}, максимум — {{ summary.places_max }}
+                </div>
             </div>
-            <div>
-                {{ filter_form.direction.label_tag }}
-                {{ filter_form.direction }}
-            </div>
-            <button class="button" type="submit">Найти</button>
-        </form>
-        {% if filter_form.errors %}
-            <div class="field-errors">{{ filter_form.errors }}</div>
         {% endif %}
     </section>
 
-    {% if summary.workout_count %}
-        <section class="summary" aria-label="Сводка расписания">
-            <strong>Сводка:</strong>
-            тренировок — {{ summary.workout_count }},
-            свободных мест — {{ summary.places_sum }},
-            среднее мест — {{ summary.places_average|floatformat:"-2" }},
-            минимум — {{ summary.places_min }},
-            максимум — {{ summary.places_max }}.
+    <section class="filter-card" aria-label="Поиск и фильтры">
+        <form method="get" class="filters">
+            <div class="field field-grow">
+                {{ filter_form.q.label_tag }}
+                <div class="input-wrap">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="7"/>
+                        <path d="m20 20-3.5-3.5"/>
+                    </svg>
+                    {{ filter_form.q }}
+                </div>
+            </div>
+            <div class="field field-narrow">
+                {{ filter_form.direction.label_tag }}
+                {{ filter_form.direction }}
+            </div>
+            <div class="filter-actions">
+                <button class="btn btn-dark" type="submit">Найти</button>
+                {% if has_filters %}
+                    <a class="btn btn-ghost" href="{% url 'workout_list' %}">Сбросить</a>
+                {% endif %}
+            </div>
+            {% if filter_form.errors %}
+                <div class="field-errors">{{ filter_form.errors }}</div>
+            {% endif %}
+        </form>
+    </section>
+
+    <div class="section-head">
+        <h2>Ближайшие тренировки</h2>
+        {% if summary.workout_count %}
+            <span class="muted">Найдено: {{ summary.workout_count }}</span>
+        {% endif %}
+    </div>
+
+    {% if workouts %}
+        <section class="workout-grid">
+            {% for workout in workouts %}
+                <article class="workout-card">
+                    <div class="card-top">
+                        <span class="tag">{{ workout.direction }}</span>
+                        <span class="booked-badge">Записей: {{ workout.active_count }}</span>
+                    </div>
+
+                    <div class="date-line">
+                        <div class="date-box" aria-hidden="true">
+                            <span class="date-day">{{ workout.start_datetime|date:"d" }}</span>
+                            <span class="date-month">{{ workout.start_datetime|date:"M" }}</span>
+                        </div>
+                        <div>
+                            <h3 class="workout-title">
+                                <a href="{{ workout.get_absolute_url }}">{{ workout.title }}</a>
+                            </h3>
+                            <p class="workout-meta">
+                                <span class="meta-item">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <circle cx="12" cy="12" r="9"/>
+                                        <path d="M12 7v5l3 2"/>
+                                    </svg>
+                                    {{ workout.start_datetime|date:"H:i" }}
+                                </span>
+                                <span class="meta-item">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <circle cx="12" cy="8" r="3.5"/>
+                                        <path d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6"/>
+                                    </svg>
+                                    {{ workout.trainer_name }}
+                                </span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="card-foot">
+                        {% if workout.free_places == 0 %}
+                            <span class="chip chip-full">Мест нет</span>
+                        {% elif workout.free_places == 1 %}
+                            <span class="chip chip-warn">Осталось 1 место</span>
+                        {% else %}
+                            <span class="chip chip-ok">Свободных мест: {{ workout.free_places }}</span>
+                        {% endif %}
+                        <a class="arrow-link" href="{{ workout.get_absolute_url }}">
+                            Подробнее
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M5 12h14"/>
+                                <path d="m13 6 6 6-6 6"/>
+                            </svg>
+                        </a>
+                    </div>
+                </article>
+            {% endfor %}
         </section>
     {% else %}
-        <div class="empty">Тренировки не найдены</div>
-    {% endif %}
-
-    <section class="workout-list">
-        {% for workout in workouts %}
-            <article class="card">
-                <h2><a href="{{ workout.get_absolute_url }}">{{ workout.title }}</a></h2>
-                <p><strong>Направление:</strong> {{ workout.direction }}</p>
-                <p><strong>Тренер:</strong> {{ workout.trainer_name }}</p>
-                <p><strong>Дата:</strong> {{ workout.start_datetime|date:"d.m.Y" }}</p>
-                <p><strong>Время:</strong> {{ workout.start_datetime|date:"H:i" }}</p>
-                <p>
-                    <strong>Свободные места:</strong>
-                    {% if workout.free_places == 0 %}Мест нет{% else %}{{ workout.free_places }}{% endif %}
-                </p>
-                <p><strong>Активных записей:</strong> {{ workout.active_count }}</p>
-            </article>
-        {% empty %}
-            {% if summary.workout_count %}
-                <div class="empty">Тренировки не найдены</div>
+        <div class="empty-state">
+            <span class="empty-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"/>
+                    <path d="m20 20-3.5-3.5"/>
+                </svg>
+            </span>
+            <h2>Тренировки не найдены</h2>
+            <p>
+                По текущим фильтрам ничего не нашлось.
+                Попробуйте изменить запрос или выбрать другое направление.
+            </p>
+            {% if has_filters %}
+                <a class="btn btn-accent" href="{% url 'workout_list' %}">Показать всё расписание</a>
             {% endif %}
-        {% endfor %}
-    </section>
+        </div>
+    {% endif %}
 {% endblock %}

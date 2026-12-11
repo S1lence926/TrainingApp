@@ -1,6 +1,6 @@
 from django import forms
-from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth import get_user_model
+from django.contrib.auth.forms import UserCreationForm
 
 from .models import Workout
 
@@ -11,7 +11,7 @@ class RegistrationForm(UserCreationForm):
         fields = ("username",)
         labels = {"username": "Имя пользователя"}
         help_texts = {
-            "username": "Не более 150 символов. Разрешены буквы, цифры и символы @/./+/-/_."
+            "username": "Не более 150 символов. Буквы, цифры и символы @/./+/-/_."
         }
 
     def __init__(self, *args, **kwargs):
@@ -21,7 +21,7 @@ class RegistrationForm(UserCreationForm):
         )
         self.fields["password1"].label = "Пароль"
         self.fields["password1"].help_text = (
-            "Пароль должен содержать не менее 8 символов и не быть слишком простым."
+            "Не менее 8 символов, пароль не должен быть слишком простым."
         )
         self.fields["password1"].widget.attrs.update(
             {"class": "form-control", "autocomplete": "new-password"}
@@ -38,7 +38,10 @@ class WorkoutFilterForm(forms.Form):
         label="Поиск по названию",
         required=False,
         widget=forms.TextInput(
-            attrs={"placeholder": "Например, утренняя", "class": "form-control"}
+            attrs={
+                "placeholder": "Например, утренняя",
+                "class": "form-control",
+            }
         ),
     )
     direction = forms.ChoiceField(
@@ -67,7 +70,7 @@ class BookingForm(forms.Form):
         required=False,
         widget=forms.Textarea(
             attrs={
-                "placeholder": "Впервые на занятии",
+                "placeholder": "Например: впервые на занятии, есть ограничения по здоровью…",
                 "rows": 4,
                 "class": "form-control",
             }

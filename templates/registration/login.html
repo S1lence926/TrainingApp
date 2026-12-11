@@ -1,31 +1,73 @@
 {% extends "base.html" %}
 
-{% block title %}Вход — Фитнес-клуб{% endblock %}
+{% block title %}Вход — PULSE{% endblock %}
 
 {% block content %}
-    <section class="card">
-        <h1>Вход в аккаунт</h1>
-        {% if form.errors %}
-            <p class="message error">Неверное имя пользователя или пароль.</p>
-        {% endif %}
-        {% if next and user.is_authenticated %}
-            <p>У вашей учётной записи нет доступа к этой странице.</p>
-        {% endif %}
-        <form method="post" class="login-form">
-            {% csrf_token %}
-            <input type="hidden" name="next" value="{{ next }}">
-            <p>
-                <label for="{{ form.username.id_for_label }}">Имя пользователя</label>
-                <input class="form-control" type="text" name="username" id="{{ form.username.id_for_label }}"
-                       autocomplete="username" required autofocus>
-            </p>
-            <p>
-                <label for="{{ form.password.id_for_label }}">Пароль</label>
-                <input class="form-control" type="password" name="password" id="{{ form.password.id_for_label }}"
-                       autocomplete="current-password" required>
-            </p>
-            <button class="button" type="submit">Войти</button>
-        </form>
-        <p>Нет аккаунта? <a href="{% url 'register' %}">Зарегистрироваться</a></p>
-    </section>
+    <div class="auth-shell">
+        <section class="auth-card">
+            <div class="auth-visual">
+                <a class="brand" href="{% url 'workout_list' %}">
+                    <span class="brand-mark">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                            <path d="M4 12h16"/>
+                            <path d="M7 8v8"/>
+                            <path d="M17 8v8"/>
+                            <path d="M2.5 10v4"/>
+                            <path d="M21.5 10v4"/>
+                        </svg>
+                    </span>
+                    <span>
+                        <span class="brand-name">PULSE</span>
+                        <span class="brand-sub">Fitness club</span>
+                    </span>
+                </a>
+
+                <h2>Тренируйтесь в своём ритме</h2>
+                <p>Расписание, бронирование и история занятий — в одном месте.</p>
+
+                <ul class="auth-points">
+                    <li>Свободные места в реальном времени</li>
+                    <li>Комментарий тренеру при записи</li>
+                    <li>Отмена записи в один клик</li>
+                </ul>
+            </div>
+
+            <div class="auth-form">
+                <span class="eyebrow">С возвращением</span>
+                <h1>Вход в аккаунт</h1>
+                <p class="muted">Введите имя пользователя и пароль, чтобы продолжить.</p>
+
+                {% if form.errors %}
+                    <div class="flash-stack">
+                        <div class="flash flash-error">Неверное имя пользователя или пароль.</div>
+                    </div>
+                {% endif %}
+                {% if next and user.is_authenticated %}
+                    <p class="muted small">У вашей учётной записи нет доступа к этой странице.</p>
+                {% endif %}
+
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ next }}">
+                    <div class="field">
+                        <label for="{{ form.username.id_for_label }}">Имя пользователя</label>
+                        <input class="form-control" type="text" name="username"
+                               id="{{ form.username.id_for_label }}"
+                               autocomplete="username" required autofocus>
+                    </div>
+                    <div class="field">
+                        <label for="{{ form.password.id_for_label }}">Пароль</label>
+                        <input class="form-control" type="password" name="password"
+                               id="{{ form.password.id_for_label }}"
+                               autocomplete="current-password" required>
+                    </div>
+                    <button class="btn btn-accent btn-block" type="submit">Войти</button>
+                </form>
+
+                <p class="auth-alt">
+                    Нет аккаунта? <a href="{% url 'register' %}">Зарегистрироваться</a>
+                </p>
+            </div>
+        </section>
+    </div>
 {% endblock %}
