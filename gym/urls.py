@@ -5,6 +5,7 @@ from .views import (
     WorkoutListView,
     book_workout,
     cancel_booking,
+    health,
     my_bookings,
     register,
 )
@@ -12,6 +13,7 @@ from .views import (
 
 urlpatterns = [
     path("", WorkoutListView.as_view(), name="workout_list"),
+    path("health/", health, name="health"),
     path("register/", register, name="register"),
     path("workouts/<int:pk>/", WorkoutDetailView.as_view(), name="workout_detail"),
     path("workouts/<int:pk>/book/", book_workout, name="book_workout"),

@@ -1,8 +1,9 @@
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
 from django.db.models import Avg, Count, F, Max, Min, Q, Sum
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.generic import DetailView, ListView
@@ -23,6 +24,58 @@ def register(request):
         return redirect("workout_list")
 
     return render(request, "registration/register.html", {"form": form})
+
+
+def health(request):
+    """Диагностика деплоя: доступность БД и наличие миграций."""
+    try:
+        connection.ensure_connection()
+    except Exception as exc:
+        return JsonResponse(
+            {
+                "status": "error",
+                "database": "unavailable",
+                "reason": type(exc).__name__,
+                "hint": "Проверьте DATABASE_URL (или POSTGRES_*) и доступность PostgreSQL.",
+            },
+            status=503,
+        )
+
+    try:
+        tables = set(connection.introspection.table_names())
+    except Exception as exc:
+        return JsonResponse(
+            {
+                "status": "error",
+                "database": "error",
+                "reason": type(exc).__name__,
+                "hint": "Не удалось прочитать список таблиц.",
+            },
+            status=503,
+        )
+
+    required = {"gym_workout", "gym_booking", "auth_user", "django_session"}
+    missing = sorted(required - tables)
+    if missing:
+        return JsonResponse(
+            {
+                "status": "error",
+                "database": "ok",
+                "migrations": "missing",
+                "missing_tables": missing,
+                "hint": "Примените миграции: python manage.py migrate",
+            },
+            status=503,
+        )
+
+    return JsonResponse(
+        {
+            "status": "ok",
+            "database": "ok",
+            "migrations": "ok",
+            "workouts": Workout.objects.count(),
+        }
+    )
 
 
 class WorkoutListView(ListView):
