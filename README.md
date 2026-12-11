@@ -136,6 +136,7 @@ python manage.py runserver
 | `POSTGRES_PASSWORD` | `change-me` | пароль |
 | `POSTGRES_HOST` | `127.0.0.1` | хост |
 | `POSTGRES_PORT` | `5432` | порт |
+| `DATABASE_URL` | не задана | полная строка подключения (приоритетнее `POSTGRES_*`, удобно на Vercel) |
 | `DJANGO_SECRET_KEY` | учебный ключ | секретный ключ Django |
 | `DJANGO_DEBUG` | `True` | режим отладки |
 | `DJANGO_ALLOWED_HOSTS` | `127.0.0.1,localhost` | разрешённые хосты |
@@ -189,6 +190,54 @@ python manage.py collectstatic
 python manage.py flush --noinput
 python manage.py seed_data
 ```
+
+## Деплой на Vercel
+
+Проект уже подготовлен к Vercel:
+
+- `ALLOWED_HOSTS` автоматически получает домен из `VERCEL_URL`
+  (и разрешает `*.vercel.app`), поэтому `DisallowedHost` больше не возникает.
+- `CSRF_TRUSTED_ORIGINS` автоматически получает `https://<домен>`
+  и `https://*.vercel.app` — формы входа и записи работают по HTTPS.
+- `DEBUG` на Vercel по умолчанию выключен (`False`).
+- Статика (CSS, favicon) отдаётся через WhiteNoise, `collectstatic` не нужен.
+
+### Переменные окружения на Vercel
+
+Добавьте в **Project → Settings → Environment Variables**:
+
+| Переменная | Значение |
+| --- | --- |
+| `DJANGO_SECRET_KEY` | длинная случайная строка |
+| `DJANGO_DEBUG` | `0` |
+| `DATABASE_URL` | строка подключения к облачному PostgreSQL |
+| `DJANGO_ALLOWED_HOSTS` | необязательно; нужен только для своего домена |
+
+`DATABASE_URL` поддерживается в формате:
+
+```text
+postgresql://USER:PASSWORD@HOST:5432/DBNAME?sslmode=require
+```
+
+Подойдёт база из Vercel Marketplace (Neon, Supabase, Vercel Postgres).
+Альтернатива — задать `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`,
+`POSTGRES_HOST`, `POSTGRES_PORT` и `POSTGRES_SSLMODE=require`.
+
+### Миграции и данные для облачной базы
+
+Локально укажите ту же облачную базу и примените миграции:
+
+```powershell
+$env:DATABASE_URL = "postgresql://USER:PASSWORD@HOST:5432/DBNAME?sslmode=require"
+.\.venv\Scripts\python.exe manage.py migrate
+.\.venv\Scripts\python.exe manage.py seed_data
+```
+
+После этого сделайте Redeploy на Vercel.
+
+> Если после деплоя всё ещё видите `DisallowedHost`, добавьте в Vercel
+> переменную `DJANGO_ALLOWED_HOSTS` с точным доменом
+> (`trainingapp-hazel-nine.vercel.app`) и переразверните проект.
 
 ## Возможности проекта
 
