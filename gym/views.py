@@ -29,6 +29,7 @@ def register(request):
 
 def health(request):
     """Диагностика деплоя: доступность БД и наличие миграций."""
+    mode = "demo-sqlite" if settings.DEMO_SQLITE else "postgresql"
     try:
         connection.ensure_connection()
     except Exception as exc:
@@ -36,6 +37,7 @@ def health(request):
             {
                 "status": "error",
                 "database": "unavailable",
+                "mode": mode,
                 "reason": type(exc).__name__,
                 "source": getattr(settings, "DB_URL_SOURCE", None),
                 "hint": "Проверьте DATABASE_URL (или POSTGRES_*) и доступность PostgreSQL.",
@@ -50,19 +52,25 @@ def health(request):
             {
                 "status": "error",
                 "database": "error",
+                "mode": mode,
                 "reason": type(exc).__name__,
                 "hint": "Не удалось прочитать список таблиц.",
             },
             status=503,
         )
 
-    required = {"gym_workout", "gym_booking", "auth_user", "django_session"}
+    required = {"gym_workout", "gym_booking", "auth_user"}
+    if not settings.DEMO_SQLITE:
+        # В демо-режиме сессии хранятся в подписанных куках,
+        # поэтому таблицы django_session нет.
+        required.add("django_session")
     missing = sorted(required - tables)
     if missing:
         return JsonResponse(
             {
                 "status": "error",
                 "database": "ok",
+                "mode": mode,
                 "migrations": "missing",
                 "missing_tables": missing,
                 "hint": "Примените миграции: python manage.py migrate",
@@ -74,6 +82,7 @@ def health(request):
         {
             "status": "ok",
             "database": "ok",
+            "mode": mode,
             "migrations": "ok",
             "workouts": Workout.objects.count(),
         }

@@ -202,6 +202,32 @@ python manage.py seed_data
 - `DEBUG` на Vercel по умолчанию выключен (`False`).
 - Статика (CSS, favicon) отдаётся через WhiteNoise, `collectstatic` не нужен.
 
+### Демо-режим без базы
+
+Если `DATABASE_URL` (и `POSTGRES_*`) не заданы, на Vercel автоматически
+включается временный демо-режим:
+
+- используется SQLite в `/tmp/trainingapp-demo.sqlite3`;
+- при первом запросе автоматически применяются миграции и `seed_data`;
+- доступны тестовые аккаунты `client1` / `client2` / `admin`;
+- данные могут сброситься при холодном старте функции, поэтому это только
+  для демонстрации интерфейса.
+
+Как только вы добавите `DATABASE_URL`, приложение само переключится
+на PostgreSQL — демо-режим отключится.
+
+Проверить режим и состояние БД:
+
+```text
+https://<ваш-домен>.vercel.app/health/
+```
+
+Пример ответа демо-режима:
+
+```json
+{"status": "ok", "database": "ok", "mode": "demo-sqlite", "migrations": "ok", "workouts": 4}
+```
+
 ### Переменные окружения на Vercel
 
 Добавьте в **Project → Settings → Environment Variables**:

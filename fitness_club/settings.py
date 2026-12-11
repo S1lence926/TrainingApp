@@ -1,4 +1,5 @@
 import os
+import tempfile
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
@@ -85,6 +86,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
+    "gym.middleware.DemoDatabaseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -121,6 +123,16 @@ POSTGRES_USER = os.environ.get("POSTGRES_USER", "fitness_club_user")
 POSTGRES_PASSWORD = os.environ.get("POSTGRES_PASSWORD", "change-me")
 POSTGRES_HOST = os.environ.get("POSTGRES_HOST", "127.0.0.1")
 POSTGRES_PORT = os.environ.get("POSTGRES_PORT", "5432")
+POSTGRES_ENV_SET = any(
+    os.environ.get(name)
+    for name in (
+        "POSTGRES_DB",
+        "POSTGRES_USER",
+        "POSTGRES_PASSWORD",
+        "POSTGRES_HOST",
+        "POSTGRES_PORT",
+    )
+)
 
 DATABASE_URL_ENV_NAMES = (
     "DATABASE_URL",
@@ -135,6 +147,10 @@ DB_URL_SOURCE = next(
     None,
 )
 DATABASE_URL = os.environ.get(DB_URL_SOURCE) if DB_URL_SOURCE else None
+
+# Временный демо-режим для Vercel: если облачная БД не подключена,
+# используем SQLite в /tmp. Данные живут до холодного старта функции.
+DEMO_SQLITE = IS_VERCEL and not DATABASE_URL and not POSTGRES_ENV_SET
 
 if DATABASE_URL:
     parsed = urlparse(DATABASE_URL)
@@ -156,6 +172,19 @@ if DATABASE_URL:
             "OPTIONS": options,
         }
     }
+elif DEMO_SQLITE:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": os.path.join(
+                tempfile.gettempdir(), "trainingapp-demo.sqlite3"
+            ),
+            "OPTIONS": {"timeout": 20},
+        }
+    }
+    # Куки-сессии позволяют оставаться в аккаунте между инстансами,
+    # даже если SQLite-файл живёт только в /tmp одного инстанса.
+    SESSION_ENGINE = "django.contrib.sessions.backends.signed_cookies"
 else:
     DATABASES = {
         "default": {
